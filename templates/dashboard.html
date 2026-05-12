@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">Oil & Gas Equipment Monitoring</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+
+      {% if role == 'admin' %}
+      <a href="/manage_equipment" class="btn-logout">⚙ Equipment</a>
+      <a href="/manage_users" class="btn-logout">👥 Users</a>
+      <a href="/reports" class="btn-logout">📊 Reports</a>
+      <a href="/service_requests" class="btn-logout">
+        🔧 Requests
+        {% if pending > 0 %}
+        <span style="background:#ef4444;color:#fff;font-size:0.7rem;padding:1px 6px;border-radius:10px;margin-left:4px;">{{ pending }}</span>
+        {% endif %}
+      </a>
+      {% endif %}
+
+      {% if role == 'employee' %}
+      <a href="/book_service" class="btn-logout">📅 Book Service</a>
+      <a href="/my_bookings" class="btn-logout">📋 My Bookings</a>
+      {% endif %}
+
+      <a href="/history" class="btn-logout">📁 History</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <!-- Welcome Banner -->
+    <div style="background:#0d1f3c;border:1px solid #1e3a5f;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="color:#f8fafc;font-size:1.1rem;font-weight:700;">
+          Welcome back, {{ session.user }} 👋
+        </div>
+        <div style="color:#64748b;font-size:0.85rem;margin-top:3px;">
+          {% if role == 'admin' %}👑 Administrator — Full system access
+          {% elif role == 'employee' %}🔧 Employee — Operational access
+          {% else %}👤 User — Analysis access{% endif %}
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <div style="text-align:center;background:#1e3a5f;border-radius:8px;padding:8px 16px;">
+          <div style="color:#22c55e;font-size:1.2rem;font-weight:700;">{{ stats.normal }}</div>
+          <div style="color:#64748b;font-size:0.72rem;">Normal</div>
+        </div>
+        <div style="text-align:center;background:#1e3a5f;border-radius:8px;padding:8px 16px;">
+          <div style="color:#f59e0b;font-size:1.2rem;font-weight:700;">{{ stats.warning }}</div>
+          <div style="color:#64748b;font-size:0.72rem;">Warning</div>
+        </div>
+        <div style="text-align:center;background:#1e3a5f;border-radius:8px;padding:8px 16px;">
+          <div style="color:#ef4444;font-size:1.2rem;font-weight:700;">{{ stats.critical }}</div>
+          <div style="color:#64748b;font-size:0.72rem;">Critical</div>
+        </div>
+      </div>
+    </div>
+
+    {% if error %}
+    <div class="alert">{{ error }}</div>
+    {% endif %}
+
+    <!-- Equipment Info Cards -->
+    <div class="eq-info-grid">
+      {% for eq in equipment_list %}
+      <div class="eq-info-card">
+        <div class="eq-info-icon">{{ eq.icon }}</div>
+        <div class="eq-info-name">{{ eq.name }}</div>
+        <div class="eq-info-desc">{{ eq.description }}</div>
+        <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;">
+          <span style="background:#1e3a5f;color:#64748b;font-size:0.65rem;padding:2px 6px;border-radius:4px;">🌡 {{ eq.temp_threshold }}°C</span>
+          <span style="background:#1e3a5f;color:#64748b;font-size:0.65rem;padding:2px 6px;border-radius:4px;">🔽 {{ eq.pressure_threshold }} bar</span>
+          <span style="background:#1e3a5f;color:#64748b;font-size:0.65rem;padding:2px 6px;border-radius:4px;">📳 {{ eq.vibration_threshold }} mm/s</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Analysis Form -->
+    <form method="POST" action="/analyze" enctype="multipart/form-data">
+
+      <div class="card">
+        <div class="card-title">🔧 Select Equipment</div>
+        <div class="equipment-grid">
+          {% for eq in equipment_list %}
+          <label class="eq-option">
+            <input type="radio" name="equipment" value="{{ eq.name }}" {% if loop.first %}checked{% endif %}>
+            <div class="eq-card">
+              <span class="eq-icon">{{ eq.icon }}</span>
+              <div class="eq-name">{{ eq.name }}</div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📊 Manual Input</div>
+        <div class="sensors-grid">
+          <div class="sensor-box">
+            <label class="sensor-label">🌡 Temperature (°C)</label>
+            <input type="number" name="temperature" step="0.1" placeholder="e.g. 75">
+          </div>
+          <div class="sensor-box">
+            <label class="sensor-label">🔽 Pressure (bar)</label>
+            <input type="number" name="pressure" step="0.1" placeholder="e.g. 8">
+          </div>
+          <div class="sensor-box">
+            <label class="sensor-label">📳 Vibration (mm/s)</label>
+            <input type="number" name="vibration" step="0.01" placeholder="e.g. 3.5">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📁 Or Upload CSV File</div>
+        <div class="upload-zone">
+          <p>📁 Click to choose file or drag & drop</p>
+          <p style="font-size:0.78rem;margin-top:6px;color:#475569;">Must include columns: temperature, pressure, vibration</p>
+          <input type="file" name="csv_file" accept=".csv" style="margin-top:10px;">
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="submit" class="btn-primary">🔍 Analyze Data</button>
+        <button type="reset" class="btn-outline">🔄 Reset</button>
+      </div>
+
+    </form>
+
+    <!-- Admin Quick Links -->
+    {% if role == 'admin' %}
+    <div class="card" style="margin-top:1rem;">
+      <div class="card-title">⚡ Admin Quick Actions</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+        <a href="/manage_equipment" style="background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;padding:12px;text-align:center;text-decoration:none;">
+          <div style="font-size:1.5rem;margin-bottom:4px;">⚙</div>
+          <div style="color:#f8fafc;font-size:0.82rem;font-weight:600;">Manage Equipment</div>
+        </a>
+        <a href="/manage_users" style="background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;padding:12px;text-align:center;text-decoration:none;">
+          <div style="font-size:1.5rem;margin-bottom:4px;">👥</div>
+          <div style="color:#f8fafc;font-size:0.82rem;font-weight:600;">Manage Users</div>
+        </a>
+        <a href="/reports" style="background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;padding:12px;text-align:center;text-decoration:none;">
+          <div style="font-size:1.5rem;margin-bottom:4px;">📊</div>
+          <div style="color:#f8fafc;font-size:0.82rem;font-weight:600;">View Reports</div>
+        </a>
+        <a href="/service_requests" style="background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;padding:12px;text-align:center;text-decoration:none;position:relative;">
+          <div style="font-size:1.5rem;margin-bottom:4px;">🔧</div>
+          <div style="color:#f8fafc;font-size:0.82rem;font-weight:600;">Service Requests</div>
+          {% if pending > 0 %}
+          <span style="position:absolute;top:8px;right:8px;background:#ef4444;color:#fff;font-size:0.7rem;padding:1px 6px;border-radius:10px;">{{ pending }}</span>
+          {% endif %}
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Employee Quick Links -->
+    {% if role == 'employee' %}
+    <div class="card" style="margin-top:1rem;">
+      <div class="card-title">⚡ Quick Actions</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+        <a href="/book_service" style="background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;padding:12px;text-align:center;text-decoration:none;">
+          <div style="font-size:1.5rem;margin-bottom:4px;">📅</div>
+          <div style="color:#f8fafc;font-size:0.82rem;font-weight:600;">Book Maintenance Service</div>
+        </a>
+        <a href="/my_bookings" style="background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;padding:12px;text-align:center;text-decoration:none;">
+          <div style="font-size:1.5rem;margin-bottom:4px;">📋</div>
+          <div style="color:#f8fafc;font-size:0.82rem;font-weight:600;">My Bookings</div>
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <style>
+    .eq-info-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:1.5rem; }
+    .eq-info-card { background:#0d1f3c; border:1px solid #1e3a5f; border-radius:10px; padding:14px 10px; text-align:center; }
+    .eq-info-icon { font-size:1.8rem; margin-bottom:6px; }
+    .eq-info-name { color:#f8fafc; font-size:0.88rem; font-weight:700; margin-bottom:5px; }
+    .eq-info-desc { color:#64748b; font-size:0.72rem; line-height:1.4; }
+    @media(max-width:700px){ .eq-info-grid{grid-template-columns:repeat(2,1fr);} }
+  </style>
+
+</body>
+</html>

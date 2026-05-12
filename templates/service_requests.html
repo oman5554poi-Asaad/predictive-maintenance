@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Requests | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">Service Requests</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/dashboard" class="btn-logout">🏠 Dashboard</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-title">🔧 Service Requests</div>
+    <p class="page-sub">Review and manage all maintenance service requests</p>
+
+    <!-- Stats -->
+    <div class="kpi-row" style="margin-bottom:1.5rem;">
+      <div class="kpi-card">
+        <div class="kpi-val kpi-blue">{{ requests|length }}</div>
+        <div class="kpi-lbl">Total Requests</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val kpi-yellow">{{ requests|selectattr('status','eq','Pending')|list|length }}</div>
+        <div class="kpi-lbl">Pending</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val kpi-green">{{ requests|selectattr('status','eq','Approved')|list|length }}</div>
+        <div class="kpi-lbl">Approved</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val kpi-red">{{ requests|selectattr('status','eq','Rejected')|list|length }}</div>
+        <div class="kpi-lbl">Rejected</div>
+      </div>
+    </div>
+
+    {% if requests %}
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      {% for r in requests %}
+      <div style="background:#0d1f3c;border:1px solid #1e3a5f;border-radius:10px;padding:1.25rem;border-left:4px solid
+        {% if r.status == 'Approved' %}#22c55e
+        {% elif r.status == 'Rejected' %}#ef4444
+        {% else %}#f59e0b{% endif %};">
+
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:1.4rem;">⚙</span>
+            <div>
+              <div style="color:#f8fafc;font-weight:700;font-size:0.95rem;">{{ r.equipment }}</div>
+              <div style="color:#64748b;font-size:0.78rem;">
+                Submitted by <span style="color:#f59e0b;">{{ r.username }}</span> · {{ r.created_at }}
+              </div>
+            </div>
+          </div>
+          <span class="badge
+            {% if r.status == 'Approved' %}badge-normal
+            {% elif r.status == 'Rejected' %}badge-critical
+            {% else %}badge-warning{% endif %}">
+            {% if r.status == 'Approved' %}✅ Approved
+            {% elif r.status == 'Rejected' %}❌ Rejected
+            {% else %}⏳ Pending{% endif %}
+          </span>
+        </div>
+
+        <!-- Description -->
+        <div style="color:#94a3b8;font-size:0.85rem;line-height:1.6;margin-bottom:12px;background:#1e3a5f22;padding:10px;border-radius:6px;">
+          {{ r.description }}
+        </div>
+
+        {% if r.admin_note %}
+        <div style="background:#1e3a5f;border-radius:6px;padding:8px 12px;margin-bottom:12px;">
+          <div style="color:#f59e0b;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Your Previous Response:</div>
+          <div style="color:#94a3b8;font-size:0.82rem;">{{ r.admin_note }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Action Form -->
+        {% if r.status == 'Pending' %}
+        <form method="POST" action="/update_request/{{ r.id }}">
+          <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;">
+            <div class="form-group" style="margin:0;">
+              <label style="font-size:0.78rem;margin-bottom:4px;display:block;">Admin Response (optional)</label>
+              <input type="text" name="admin_note" placeholder="Add a note or instructions...">
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="submit" name="status" value="Approved"
+                style="background:#14532d;color:#22c55e;border:1px solid #166534;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;white-space:nowrap;">
+                ✅ Approve
+              </button>
+              <button type="submit" name="status" value="Rejected"
+                style="background:#450a0a;color:#ef4444;border:1px solid #7f1d1d;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:600;white-space:nowrap;">
+                ❌ Reject
+              </button>
+            </div>
+          </div>
+        </form>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="card" style="text-align:center;padding:3rem;">
+      <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+      <div style="color:#f8fafc;font-size:1rem;font-weight:600;margin-bottom:8px;">No service requests yet</div>
+      <div style="color:#64748b;font-size:0.88rem;">Requests submitted by employees will appear here</div>
+    </div>
+    {% endif %}
+
+  </div>
+</body>
+</html>

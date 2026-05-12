@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">My Service Bookings</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/dashboard" class="btn-logout">🏠 Dashboard</a>
+      <a href="/book_service" class="btn-logout">➕ New Request</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-title">📋 My Service Bookings</div>
+    <p class="page-sub">Track your maintenance service requests and their status</p>
+
+    {% if bookings %}
+    <div class="card">
+      <div class="card-title">📋 All My Requests</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for b in bookings %}
+        <div style="background:#0d1f3c;border:1px solid #1e3a5f;border-radius:10px;padding:1.25rem;border-left:4px solid
+          {% if b.status == 'Approved' %}#22c55e
+          {% elif b.status == 'Rejected' %}#ef4444
+          {% else %}#f59e0b{% endif %};">
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.4rem;">⚙</span>
+              <div>
+                <div style="color:#f8fafc;font-weight:700;font-size:0.95rem;">{{ b.equipment }}</div>
+                <div style="color:#64748b;font-size:0.78rem;">{{ b.created_at }}</div>
+              </div>
+            </div>
+            <span class="badge
+              {% if b.status == 'Approved' %}badge-normal
+              {% elif b.status == 'Rejected' %}badge-critical
+              {% else %}badge-warning{% endif %}">
+              {% if b.status == 'Approved' %}✅ Approved
+              {% elif b.status == 'Rejected' %}❌ Rejected
+              {% else %}⏳ Pending{% endif %}
+            </span>
+          </div>
+
+          <div style="color:#94a3b8;font-size:0.85rem;line-height:1.6;margin-bottom:{% if b.admin_note %}10px{% else %}0{% endif %};">
+            {{ b.description }}
+          </div>
+
+          {% if b.admin_note %}
+          <div style="background:#1e3a5f;border-radius:6px;padding:8px 12px;margin-top:8px;">
+            <div style="color:#f59e0b;font-size:0.75rem;font-weight:600;margin-bottom:3px;">Admin Response:</div>
+            <div style="color:#94a3b8;font-size:0.82rem;">{{ b.admin_note }}</div>
+          </div>
+          {% endif %}
+
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% else %}
+    <div class="card" style="text-align:center;padding:3rem;">
+      <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+      <div style="color:#f8fafc;font-size:1rem;font-weight:600;margin-bottom:8px;">No service requests yet</div>
+      <div style="color:#64748b;font-size:0.88rem;margin-bottom:1.5rem;">Submit a maintenance request when equipment needs attention</div>
+      <a href="/book_service" class="btn-primary">📅 Book a Service</a>
+    </div>
+    {% endif %}
+
+  </div>
+</body>
+</html>

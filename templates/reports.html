@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">Reports & Analytics</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/dashboard" class="btn-logout">🏠 Dashboard</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-title">📊 Reports & Analytics</div>
+    <p class="page-sub">Comprehensive system statistics and equipment performance overview</p>
+
+    <!-- KPI Stats -->
+    <div class="kpi-row" style="margin-bottom:1.5rem;">
+      <div class="kpi-card"><div class="kpi-val kpi-blue">{{ stats.total }}</div><div class="kpi-lbl">Total Analyses</div></div>
+      <div class="kpi-card"><div class="kpi-val kpi-green">{{ stats.normal }}</div><div class="kpi-lbl">Normal</div></div>
+      <div class="kpi-card"><div class="kpi-val kpi-yellow">{{ stats.warning }}</div><div class="kpi-lbl">Warning</div></div>
+      <div class="kpi-card"><div class="kpi-val kpi-red">{{ stats.critical }}</div><div class="kpi-lbl">Critical</div></div>
+    </div>
+
+    <!-- Charts Row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:1.5rem;">
+
+      <!-- Status Distribution Chart -->
+      <div class="card">
+        <div class="card-title">🟢 Status Distribution</div>
+        <canvas id="statusChart" height="200"></canvas>
+      </div>
+
+      <!-- Equipment Analysis Count -->
+      <div class="card">
+        <div class="card-title">📈 Analyses by Equipment</div>
+        <canvas id="equipmentChart" height="200"></canvas>
+      </div>
+
+    </div>
+
+    <!-- Equipment Stats Table -->
+    <div class="card">
+      <div class="card-title">⚙ Equipment Performance Summary</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Equipment</th>
+              <th>Total</th>
+              <th>Normal</th>
+              <th>Warning</th>
+              <th>Critical</th>
+              <th>Avg Temp (°C)</th>
+              <th>Avg Pressure (bar)</th>
+              <th>Avg Vibration</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for eq in eq_stats %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span style="font-size:1.2rem;">{{ eq_icons.get(eq.equipment, '⚙') }}</span>
+                  <span style="font-weight:600;color:#f8fafc;">{{ eq.equipment }}</span>
+                </div>
+              </td>
+              <td style="text-align:center;color:#3b82f6;font-weight:600;">{{ eq.total }}</td>
+              <td style="text-align:center;"><span class="badge badge-normal">{{ eq.normal }}</span></td>
+              <td style="text-align:center;"><span class="badge badge-warning">{{ eq.warning }}</span></td>
+              <td style="text-align:center;"><span class="badge badge-critical">{{ eq.critical }}</span></td>
+              <td style="text-align:center;">{{ "%.1f"|format(eq.avg_temp or 0) }}</td>
+              <td style="text-align:center;">{{ "%.1f"|format(eq.avg_press or 0) }}</td>
+              <td style="text-align:center;">{{ "%.2f"|format(eq.avg_vib or 0) }}</td>
+            </tr>
+            {% endfor %}
+            {% if not eq_stats %}
+            <tr><td colspan="8" style="text-align:center;color:#64748b;padding:2rem;">No data available yet</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- User Activity -->
+    <div class="card">
+      <div class="card-title">👥 User Activity</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Total Analyses</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in user_stats %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="width:30px;height:30px;border-radius:50%;background:#1e3a5f;display:flex;align-items:center;justify-content:center;font-size:0.82rem;font-weight:700;color:#f59e0b;">
+                    {{ u.username[0]|upper }}
+                  </div>
+                  <span style="font-weight:600;color:#f8fafc;">{{ u.username }}</span>
+                </div>
+              </td>
+              <td>
+                {% if u.role == 'admin' %}
+                <span class="badge" style="background:#f59e0b22;color:#f59e0b;">👑 Admin</span>
+                {% elif u.role == 'employee' %}
+                <span class="badge" style="background:#3b82f622;color:#3b82f6;">🔧 Employee</span>
+                {% else %}
+                <span class="badge" style="background:#22c55e22;color:#22c55e;">👤 User</span>
+                {% endif %}
+              </td>
+              <td style="text-align:center;color:#3b82f6;font-weight:600;">{{ u.total_analyses }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Analyses -->
+    <div class="card">
+      <div class="card-title">🕐 Recent Analyses (Last 10)</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Equipment</th>
+              <th>Temperature</th>
+              <th>Pressure</th>
+              <th>Vibration</th>
+              <th>Status</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent %}
+            <tr>
+              <td style="color:#475569;">{{ r.id }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span>{{ eq_icons.get(r.equipment, '⚙') }}</span>
+                  <span style="font-weight:600;color:#f8fafc;">{{ r.equipment }}</span>
+                </div>
+              </td>
+              <td>{{ r.temperature }}°C</td>
+              <td>{{ r.pressure }} bar</td>
+              <td>{{ r.vibration }} mm/s</td>
+              <td><span class="badge badge-{{ r.status|lower }}">{{ r.status }}</span></td>
+              <td style="color:#64748b;font-size:0.82rem;">{{ r.timestamp }}</td>
+            </tr>
+            {% endfor %}
+            {% if not recent %}
+            <tr><td colspan="7" style="text-align:center;color:#64748b;padding:2rem;">No analyses yet</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+const stats = {{ stats | tojson }};
+const eqStats = {{ eq_stats | tojson }};
+
+// Status Distribution Donut Chart
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Normal', 'Warning', 'Critical'],
+    datasets: [{
+      data: [stats.normal, stats.warning, stats.critical],
+      backgroundColor: ['#22c55e', '#f59e0b', '#ef4444'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 16 } }
+    }
+  }
+});
+
+// Equipment Bar Chart
+new Chart(document.getElementById('equipmentChart'), {
+  type: 'bar',
+  data: {
+    labels: eqStats.map(e => e.equipment),
+    datasets: [
+      { label: 'Normal',   data: eqStats.map(e => e.normal),   backgroundColor: '#22c55e' },
+      { label: 'Warning',  data: eqStats.map(e => e.warning),  backgroundColor: '#f59e0b' },
+      { label: 'Critical', data: eqStats.map(e => e.critical), backgroundColor: '#ef4444' },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#94a3b8' } } },
+    scales: {
+      x: { stacked: true, ticks: { color: '#64748b' }, grid: { color: '#1e3a5f' } },
+      y: { stacked: true, ticks: { color: '#64748b' }, grid: { color: '#1e3a5f' } }
+    }
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Users | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">Manage Users</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/dashboard" class="btn-logout">🏠 Dashboard</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-title">👥 Manage Users</div>
+    <p class="page-sub">Add, view, or remove system users and assign roles</p>
+
+    <!-- Add User -->
+    <div class="card">
+      <div class="card-title">➕ Add New User</div>
+      <form method="POST" action="/add_user">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" placeholder="Enter username" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Enter password" required>
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select name="role" style="width:100%;padding:10px 14px;background:#1e3a5f;border:1px solid #2d5a8e;border-radius:8px;color:#f8fafc;font-size:0.95rem;font-family:inherit;">
+              <option value="user">User</option>
+              <option value="employee">Employee</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">➕ Add User</button>
+      </form>
+    </div>
+
+    <!-- Users List -->
+    <div class="card">
+      <div class="card-title">📋 All Users</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Username</th>
+              <th>Role</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td style="color:#475569;">{{ u.id }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div style="width:32px;height:32px;border-radius:50%;background:#1e3a5f;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;color:#f59e0b;">
+                    {{ u.username[0]|upper }}
+                  </div>
+                  <span style="font-weight:600;color:#f8fafc;">{{ u.username }}</span>
+                </div>
+              </td>
+              <td>
+                {% if u.role == 'admin' %}
+                <span class="badge" style="background:#f59e0b22;color:#f59e0b;">👑 Admin</span>
+                {% elif u.role == 'employee' %}
+                <span class="badge" style="background:#3b82f622;color:#3b82f6;">🔧 Employee</span>
+                {% else %}
+                <span class="badge" style="background:#22c55e22;color:#22c55e;">👤 User</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.username != session.user %}
+                <form method="POST" action="/delete_user/{{ u.id }}" onsubmit="return confirm('Delete {{ u.username }}?')">
+                  <button type="submit" style="background:#450a0a;color:#ef4444;border:1px solid #7f1d1d;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.8rem;">
+                    🗑 Delete
+                  </button>
+                </form>
+                {% else %}
+                <span style="color:#475569;font-size:0.8rem;">Current user</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

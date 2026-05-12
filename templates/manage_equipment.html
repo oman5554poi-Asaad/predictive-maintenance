@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Equipment | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">Manage Equipment</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="/dashboard" class="btn-logout">🏠 Dashboard</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-title">⚙ Manage Equipment</div>
+    <p class="page-sub">Add, edit, or remove equipment and their safety thresholds</p>
+
+    <!-- Add Equipment Form -->
+    <div class="card">
+      <div class="card-title">➕ Add New Equipment</div>
+      <form method="POST" action="/add_equipment">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label>Equipment Name</label>
+            <input type="text" name="name" placeholder="e.g. Generator" required>
+          </div>
+          <div class="form-group">
+            <label>Icon (Emoji)</label>
+            <input type="text" name="icon" placeholder="e.g. 🔋" value="⚙">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" name="description" placeholder="Brief description">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label>🌡 Max Temperature (°C)</label>
+            <input type="number" name="temp_threshold" step="0.1" placeholder="e.g. 100" required>
+          </div>
+          <div class="form-group">
+            <label>🔽 Max Pressure (bar)</label>
+            <input type="number" name="pressure_threshold" step="0.1" placeholder="e.g. 20" required>
+          </div>
+          <div class="form-group">
+            <label>📳 Max Vibration (mm/s)</label>
+            <input type="number" name="vibration_threshold" step="0.1" placeholder="e.g. 5" required>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">➕ Add Equipment</button>
+      </form>
+    </div>
+
+    <!-- Equipment List -->
+    <div class="card">
+      <div class="card-title">📋 Current Equipment</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Icon</th>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Max Temp (°C)</th>
+              <th>Max Pressure (bar)</th>
+              <th>Max Vibration (mm/s)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for eq in equipment_list %}
+            <tr>
+              <td style="font-size:1.4rem;text-align:center;">{{ eq.icon }}</td>
+              <td style="font-weight:600;color:#f8fafc;">{{ eq.name }}</td>
+              <td style="color:#64748b;font-size:0.82rem;">{{ eq.description }}</td>
+              <td style="text-align:center;">{{ eq.temp_threshold }}</td>
+              <td style="text-align:center;">{{ eq.pressure_threshold }}</td>
+              <td style="text-align:center;">{{ eq.vibration_threshold }}</td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button onclick="openEdit({{ eq.id }}, '{{ eq.name }}', '{{ eq.icon }}', '{{ eq.description }}', {{ eq.temp_threshold }}, {{ eq.pressure_threshold }}, {{ eq.vibration_threshold }})"
+                    style="background:#1e3a5f;color:#94a3b8;border:1px solid #2d5a8e;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.8rem;">
+                    ✏️ Edit
+                  </button>
+                  <form method="POST" action="/delete_equipment/{{ eq.id }}" onsubmit="return confirm('Delete {{ eq.name }}?')">
+                    <button type="submit" style="background:#450a0a;color:#ef4444;border:1px solid #7f1d1d;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.8rem;">
+                      🗑 Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModal" style="display:none;position:fixed;inset:0;background:#00000088;z-index:999;align-items:center;justify-content:center;">
+    <div style="background:#0d1f3c;border:1px solid #1e3a5f;border-radius:14px;padding:2rem;width:90%;max-width:560px;">
+      <div style="color:#f59e0b;font-size:1rem;font-weight:700;margin-bottom:1.25rem;">✏️ Edit Equipment</div>
+      <form method="POST" id="editForm">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="form-group"><label>Name</label><input type="text" name="name" id="editName" required></div>
+          <div class="form-group"><label>Icon</label><input type="text" name="icon" id="editIcon"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;"><label>Description</label><input type="text" name="description" id="editDesc"></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+          <div class="form-group"><label>Max Temp (°C)</label><input type="number" name="temp_threshold" id="editTemp" step="0.1"></div>
+          <div class="form-group"><label>Max Pressure (bar)</label><input type="number" name="pressure_threshold" id="editPress" step="0.1"></div>
+          <div class="form-group"><label>Max Vibration (mm/s)</label><input type="number" name="vibration_threshold" id="editVib" step="0.1"></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button type="submit" class="btn-primary">💾 Save Changes</button>
+          <button type="button" class="btn-outline" onclick="closeEdit()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+function openEdit(id, name, icon, desc, temp, press, vib) {
+  document.getElementById('editName').value  = name;
+  document.getElementById('editIcon').value  = icon;
+  document.getElementById('editDesc').value  = desc;
+  document.getElementById('editTemp').value  = temp;
+  document.getElementById('editPress').value = press;
+  document.getElementById('editVib').value   = vib;
+  document.getElementById('editForm').action = '/edit_equipment/' + id;
+  document.getElementById('editModal').style.display = 'flex';
+}
+function closeEdit() {
+  document.getElementById('editModal').style.display = 'none';
+}
+</script>
+</body>
+</html>

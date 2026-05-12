@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results | PredictML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-icon-box">⚙</div>
+      <div>
+        <div class="nav-title">PredictML</div>
+        <div class="nav-sub">Oil & Gas Equipment Monitoring</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      {% if role == 'admin' %}
+      <a href="/manage_equipment" class="btn-logout">⚙ Equipment</a>
+      <a href="/manage_users" class="btn-logout">👥 Users</a>
+      <a href="/reports" class="btn-logout">📊 Reports</a>
+      <a href="/service_requests" class="btn-logout">🔧 Requests</a>
+      {% endif %}
+      {% if role == 'employee' %}
+      <a href="/book_service" class="btn-logout">📅 Book Service</a>
+      <a href="/my_bookings" class="btn-logout">📋 My Bookings</a>
+      {% endif %}
+      <a href="/history" class="btn-logout">📁 History</a>
+      <a href="/dashboard" class="btn-logout">🏠 Dashboard</a>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="page-title">{{ eq_info.icon }} {{ equipment }} — Analysis Results</div>
+        <p class="page-sub" style="margin:0;">{{ timestamp }}</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        {% if trend == 'Worsening' %}
+        <span style="background:#450a0a;color:#ef4444;border:1px solid #7f1d1d;padding:5px 14px;border-radius:20px;font-size:0.82rem;font-weight:600;">↑ Worsening</span>
+        {% elif trend == 'Improving' %}
+        <span style="background:#14532d;color:#22c55e;border:1px solid #166534;padding:5px 14px;border-radius:20px;font-size:0.82rem;font-weight:600;">↓ Improving</span>
+        {% elif trend == 'Stable' %}
+        <span style="background:#1e3a5f;color:#94a3b8;border:1px solid #2d5a8e;padding:5px 14px;border-radius:20px;font-size:0.82rem;font-weight:600;">→ Stable</span>
+        {% else %}
+        <span style="background:#1e3a5f;color:#94a3b8;border:1px solid #2d5a8e;padding:5px 14px;border-radius:20px;font-size:0.82rem;font-weight:600;">★ New</span>
+        {% endif %}
+        <span class="badge badge-{{ overall|lower }}" style="font-size:0.88rem;padding:6px 16px;">
+          {% if overall == 'Normal' %}✅ Normal
+          {% elif overall == 'Warning' %}⚠️ Warning
+          {% else %}🚨 Critical{% endif %}
+        </span>
+      </div>
+    </div>
+
+    <!-- Smart Comment -->
+    <div class="smart-comment comment-{{ overall|lower }}">
+      <div class="comment-icon">{{ comment.icon }}</div>
+      <div class="comment-body">
+        <div class="comment-title">{{ comment.title }}</div>
+        <div class="comment-msg">{{ comment.msg }}</div>
+      </div>
+    </div>
+
+    <!-- Sensor Cards -->
+    <div class="sensor-cards-grid">
+
+      <div class="sensor-card {% if results[0].temperature > limits.temperature * 0.95 %}card-critical{% elif results[0].temperature > limits.temperature * 0.80 %}card-warning{% else %}card-normal{% endif %}">
+        <div class="sc-header">
+          <span class="sc-icon">🌡</span>
+          <span class="sc-name">Temperature</span>
+        </div>
+        <div class="sc-value {% if results[0].temperature > limits.temperature * 0.95 %}val-critical{% elif results[0].temperature > limits.temperature * 0.80 %}val-warning{% else %}val-normal{% endif %}">
+          {{ results[0].temperature }}°C
+        </div>
+        <div class="sc-limit">Max: {{ limits.temperature }}°C</div>
+        <div class="sc-bar-bg">
+          <div class="sc-bar" style="width:{{ [(results[0].temperature / limits.temperature * 100)|int, 100]|min }}%;
+            background:{% if results[0].temperature > limits.temperature * 0.95 %}#ef4444{% elif results[0].temperature > limits.temperature * 0.80 %}#f59e0b{% else %}#22c55e{% endif %};"></div>
+        </div>
+        <div class="sc-pct">{{ [(results[0].temperature / limits.temperature * 100)|int, 100]|min }}% of limit</div>
+      </div>
+
+      <div class="sensor-card {% if results[0].pressure > limits.pressure * 0.95 %}card-critical{% elif results[0].pressure > limits.pressure * 0.80 %}card-warning{% else %}card-normal{% endif %}">
+        <div class="sc-header">
+          <span class="sc-icon">🔽</span>
+          <span class="sc-name">Pressure</span>
+        </div>
+        <div class="sc-value {% if results[0].pressure > limits.pressure * 0.95 %}val-critical{% elif results[0].pressure > limits.pressure * 0.80 %}val-warning{% else %}val-normal{% endif %}">
+          {{ results[0].pressure }} bar
+        </div>
+        <div class="sc-limit">Max: {{ limits.pressure }} bar</div>
+        <div class="sc-bar-bg">
+          <div class="sc-bar" style="width:{{ [(results[0].pressure / limits.pressure * 100)|int, 100]|min }}%;
+            background:{% if results[0].pressure > limits.pressure * 0.95 %}#ef4444{% elif results[0].pressure > limits.pressure * 0.80 %}#f59e0b{% else %}#22c55e{% endif %};"></div>
+        </div>
+        <div class="sc-pct">{{ [(results[0].pressure / limits.pressure * 100)|int, 100]|min }}% of limit</div>
+      </div>
+
+      <div class="sensor-card {% if results[0].vibration > limits.vibration * 0.95 %}card-critical{% elif results[0].vibration > limits.vibration * 0.80 %}card-warning{% else %}card-normal{% endif %}">
+        <div class="sc-header">
+          <span class="sc-icon">📳</span>
+          <span class="sc-name">Vibration</span>
+        </div>
+        <div class="sc-value {% if results[0].vibration > limits.vibration * 0.95 %}val-critical{% elif results[0].vibration > limits.vibration * 0.80 %}val-warning{% else %}val-normal{% endif %}">
+          {{ results[0].vibration }} mm/s
+        </div>
+        <div class="sc-limit">Max: {{ limits.vibration }} mm/s</div>
+        <div class="sc-bar-bg">
+          <div class="sc-bar" style="width:{{ [(results[0].vibration / limits.vibration * 100)|int, 100]|min }}%;
+            background:{% if results[0].vibration > limits.vibration * 0.95 %}#ef4444{% elif results[0].vibration > limits.vibration * 0.80 %}#f59e0b{% else %}#22c55e{% endif %};"></div>
+        </div>
+        <div class="sc-pct">{{ [(results[0].vibration / limits.vibration * 100)|int, 100]|min }}% of limit</div>
+      </div>
+
+    </div>
+
+    <!-- Chart (CSV only) -->
+    {% if results|length > 1 %}
+    <div class="card">
+      <div class="card-title">📈 Sensor Readings Chart</div>
+      <canvas id="chart" height="80"></canvas>
+    </div>
+
+    <!-- Data Table -->
+    <div class="card">
+      <div class="card-title">📋 Data Table</div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Temperature (°C)</th>
+              <th>Pressure (bar)</th>
+              <th>Vibration (mm/s)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ r.temperature }}</td>
+              <td>{{ r.pressure }}</td>
+              <td>{{ r.vibration }}</td>
+              <td><span class="badge badge-{{ r.status|lower }}">{{ r.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Employee Book Service Button -->
+    {% if role == 'employee' and overall in ['Warning', 'Critical'] %}
+    <div class="card" style="background:#451a0322;border-color:#f59e0b44;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="color:#f59e0b;font-weight:700;font-size:0.95rem;">⚠️ Maintenance Required</div>
+          <div style="color:#94a3b8;font-size:0.85rem;margin-top:4px;">This equipment needs attention. Book a maintenance service now.</div>
+        </div>
+        <a href="/book_service" class="btn-primary">📅 Book Service Now</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="action-row">
+      <a href="/dashboard" class="btn-primary">🔍 New Analysis</a>
+      <a href="/history" class="btn-outline">📁 View History</a>
+    </div>
+
+  </div>
+
+{% if results|length > 1 %}
+<script>
+const results = {{ results|tojson }};
+const labels  = results.map((_,i) => 'Reading '+(i+1));
+new Chart(document.getElementById('chart'), {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [
+      { label:'Temperature (°C)', data:results.map(r=>r.temperature), borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.08)', tension:0.4, fill:true },
+      { label:'Pressure (bar)',   data:results.map(r=>r.pressure),    borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)', tension:0.4, fill:true },
+      { label:'Vibration (mm/s)', data:results.map(r=>r.vibration),   borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.08)', tension:0.4, fill:true }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins:{ legend:{ labels:{ color:'#94a3b8' } } },
+    scales:{
+      x:{ ticks:{ color:'#64748b' }, grid:{ color:'#1e3a5f' } },
+      y:{ ticks:{ color:'#64748b' }, grid:{ color:'#1e3a5f' } }
+    }
+  }
+});
+</script>
+{% endif %}
+
+  <style>
+    .sensor-cards-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:1.5rem; }
+    .sensor-card { background:#0d1f3c; border-radius:12px; padding:1.25rem; border-left:4px solid; }
+    .card-normal   { border-color:#22c55e; }
+    .card-warning  { border-color:#f59e0b; }
+    .card-critical { border-color:#ef4444; }
+    .sc-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+    .sc-icon { font-size:1.2rem; }
+    .sc-name { color:#94a3b8; font-size:0.8rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; }
+    .sc-value { font-size:1.8rem; font-weight:700; margin-bottom:4px; }
+    .val-normal   { color:#22c55e; }
+    .val-warning  { color:#f59e0b; }
+    .val-critical { color:#ef4444; }
+    .sc-limit { color:#475569; font-size:0.78rem; margin-bottom:8px; }
+    .sc-bar-bg { height:6px; background:#1e3a5f; border-radius:3px; overflow:hidden; margin-bottom:5px; }
+    .sc-bar { height:100%; border-radius:3px; }
+    .sc-pct { color:#64748b; font-size:0.75rem; }
+    .smart-comment { display:flex; gap:14px; padding:1.25rem; border-radius:12px; margin-bottom:1.5rem; border-left:4px solid; align-items:flex-start; }
+    .comment-normal   { background:#14532d22; border-color:#22c55e; }
+    .comment-warning  { background:#451a0322; border-color:#f59e0b; }
+    .comment-critical { background:#450a0a22; border-color:#ef4444; }
+    .comment-icon { font-size:1.8rem; flex-shrink:0; }
+    .comment-title { font-size:0.95rem; font-weight:700; color:#f8fafc; margin-bottom:5px; }
+    .comment-msg { font-size:0.85rem; color:#94a3b8; line-height:1.6; }
+    @media(max-width:600px){ .sensor-cards-grid{grid-template-columns:1fr;} }
+  </style>
+
+</body>
+</html>
